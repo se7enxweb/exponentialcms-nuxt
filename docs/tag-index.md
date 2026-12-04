@@ -26,14 +26,17 @@ tag, the keys whose entries carry it.
 
 | Item key | Value |
 |---|---|
-| `exp-tags:ez-all:ff9ff60a1fa8fe02` | `page:/news` |
-| `exp-tags:c312:ff9ff60a1fa8fe02` | `page:/news` |
+| `exp-tags:ez-all:ff9ff60a1fa8fe02` | `exp-key:page:/news` |
+| `exp-tags:c312:ff9ff60a1fa8fe02` | `exp-key:page:/news` |
 
 `<prefix><tag>:<keyHash(key)>`. One item per pair, never a list per tag, so:
 
 - two renders remembering at the same moment never overwrite each other (no read-modify-write);
 - no item grows with the number of pages, although every answer carries `ez-all`;
-- `remember` is idempotent: the same pair writes the same item again.
+- `remember` is idempotent: the same pair writes the same item again;
+- the value is `exp-key:<cache key>`, a string no storage reinterprets: unstorage parses stored text that reads as JSON
+  (`123`, `true`, `null`) into a number, boolean or null, but never text that starts with `exp-key:`. Items written by
+  earlier versions hold the bare key and are still read.
 
 ## invalidate
 
@@ -43,7 +46,7 @@ For each valid tag, in order: `getKeys('<prefix><tag>:')`, then for each item re
 ```text
 invalidate(['c312', 'l868'])
   getKeys('exp-tags:c312:') -> ['exp-tags:c312:ff9f...']
-    getItem -> 'page:/news'; removeItem('page:/news'); removeItem('exp-tags:c312:ff9f...')
+    getItem -> 'exp-key:page:/news'; removeItem('page:/news'); removeItem('exp-tags:c312:ff9f...')
   getKeys('exp-tags:l868:') -> ['exp-tags:l868:ff9f...']
     getItem -> 'page:/news' (already removed in this call: skipped); removeItem('exp-tags:l868:ff9f...')
 ```
@@ -93,7 +96,6 @@ are written once).
 
 | Limit | Effect | What to do |
 |---|---|---|
-| **Cache keys that read as JSON** (`123`, `true`, `null`, `[1]`) | unstorage parses the item's value back into a number or boolean; `invalidate` only removes string values, so such an entry is **never removed** (a bug of this version, shown in [example 04](../examples/04-tag-index-unstorage/)) | give every cache key a non-JSON prefix (`page:`, `feed:`) |
 | **Leftover items** | `invalidate(['c312'])` removes the entry and its `c312` item, not its `ez-all` or `l868` items; they stay until their tag is invalidated and then name the key again (harmless: removing a missing key is a no-op, and the returned list includes it) | none needed; `ez-all` (every full clear on the site) sweeps them |
 | **Race between writing and remembering** | a webhook arriving between `setItem` and `remember` finds no item: the entry stays stale | remember right after writing; give entries a `ttl` where the driver supports it |
 | **Sequential calls** | `remember` and `invalidate` await one storage call at a time | fine for memory and Redis; with HTTP drivers a purge of `ez-all` over thousands of pages takes seconds |
@@ -103,5 +105,5 @@ are written once).
 
 ## Size
 
-Per cached entry with *n* valid tags: *n* items of about 40 bytes of key and the cache key as value. A page typically
+Per cached entry with *n* valid tags: *n* items of about 40 bytes of key, each holding `exp-key:<cache key>`. A page typically
 has 5 to 30 tags.

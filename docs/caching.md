@@ -58,7 +58,6 @@ purge there. `refreshNuxtData()` re-runs them on demand.
 ## Checklist
 
 - [ ] every entry you cache in Nitro storage is remembered with all its tags
-- [ ] cache keys have a non-JSON prefix (`page:`)
 - [ ] one shared storage for entries and index in production
 - [ ] a webhook end point with `clear` among its events
 - [ ] lifetimes on route rules as the fallback

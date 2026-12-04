@@ -31,10 +31,11 @@ assert.deepEqual((await index.invalidate(['ez-all'])).sort(), ['page:/about', 'p
 assert.equal(await cache.hasItem('page:/about'), false);
 assert.deepEqual((await root.getKeys()).filter((k) => k.startsWith('cache:page')), []);
 
-// A known limit with unstorage (see docs/tag-index.md, "Known limits"): unstorage parses a stored value that looks like
-// JSON, so a cache key such as '123' or 'true' comes back from its index item as a number or a boolean, and invalidate()
-// skips it. Use keys that cannot be read as JSON: a prefix such as 'page:' does it.
+// Any cache key works, also one that reads as JSON: the index stores 'exp-key:<key>', which unstorage reads back as text
 await cache.setItem('123', 'x');
+await cache.setItem('true', 'y');
 await index.remember('123', ['c7']);
-assert.deepEqual(await index.invalidate(['c7']), []);
-assert.equal(await cache.hasItem('123'), true, 'the entry stays: give cache keys a prefix');
+await index.remember('true', ['c7']);
+assert.deepEqual((await index.invalidate(['c7'])).sort(), ['123', 'true']);
+assert.equal(await cache.hasItem('123'), false);
+assert.equal(await cache.hasItem('true'), false);

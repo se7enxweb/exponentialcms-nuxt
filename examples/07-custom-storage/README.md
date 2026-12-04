@@ -8,7 +8,7 @@ npm run build && npm run examples -- 07
 
 | Method | Called by | Must |
 |---|---|---|
-| `getItem(key)` | `invalidate` | return the stored value (the cache key, a string) or anything else when missing |
+| `getItem(key)` | `invalidate` | return the stored value (`exp-key:<cache key>`, a string) or anything else when missing |
 | `setItem(key, value)` | `remember` | store the value under the key |
 | `removeItem(key)` | `invalidate` | remove the key; removing a missing key must not throw |
 | `getKeys(base)` | `invalidate` | return every key that starts with `base` |

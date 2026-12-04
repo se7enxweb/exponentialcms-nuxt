@@ -56,12 +56,6 @@ Run builds niced on shared hosts: `nice -n 15 npm run build`.
   `@exponentialcms/datatypes`, generated types in `@exponentialcms/codegen`.
 - **Regenerating from the schema**: not applicable; queries are the app's.
 
-## Known issues to fix in code
-
-- Cache keys that read as JSON are never invalidated with unstorage ([tag-index.md](tag-index.md#known-limits)).
-  A fix would store the key in an object (`{ key }`) or check `String(value)`; changing the stored format needs a
-  migration note (old items hold bare strings).
-
 ## Release checklist
 
 A published version is permanent, on npm and as a git tag: never move, delete or re-create one; fix mistakes with the

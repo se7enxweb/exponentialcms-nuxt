@@ -26,7 +26,7 @@ console.log(items.length, items.slice(0, 20));
 
 | Symptom | Cause | Fix |
 |---|---|---|
-| the webhook answers 204 but a page stays stale | the entry is in another storage mount or another instance; or its key reads as JSON (`123`) | one shared mount; prefixed keys |
+| the webhook answers 204 but a page stays stale | the entry is in another storage mount or another instance | one shared mount for the cache and the index |
 | nothing is ever purged | `remember` was never called, or with an empty tag list (`request()` instead of `execute()`) | remember `result.cacheTags` of `execute()` |
 | the index grows | leftover items of removed keys | they go with the next `ez-all` purge; schedule one if the site never sends `clear` |
 | purges take seconds | an HTTP storage driver and many entries | see [performance.md](performance.md#purges-on-large-sites) |

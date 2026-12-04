@@ -1,3 +1,16 @@
+/** The start of the value of every index item: `exp-key:<cache key>`. */
+const KEY_MARK = 'exp-key:';
+
+/**
+ * The cache key an index item names: `exp-key:<key>` (written now), or the bare key written by earlier versions. A bare
+ * key that unstorage parsed into a number or a boolean is turned back into its text.
+ */
+function indexedKey(value: unknown): string | undefined {
+  if (typeof value === 'string') return value.startsWith(KEY_MARK) ? value.slice(KEY_MARK.length) : value;
+  if (typeof value === 'number' || typeof value === 'boolean') return String(value);
+  return undefined;
+}
+
 /**
  * A tag index for a key-value cache (Nitro's useStorage(), any unstorage driver): remember which cache keys hold
  * answers with which cache tags, and drop exactly those keys when a webhook names the tags.
@@ -6,7 +19,7 @@
  *   await index.remember('page:/news', result.cacheTags);       // after rendering from an answer
  *   await index.invalidate(['c312', 'l868']);                     // from the webhook handler
  *
- * Each pair of a tag and a cache key is one storage item, `<prefix><tag>:<hash of the key>`, holding the key: two
+ * Each pair of a tag and a cache key is one storage item, `<prefix><tag>:<hash of the key>`, holding `exp-key:<key>`: two
  * renders that remember at the same moment never overwrite each other, and no item grows with the number of pages
  * (every answer carries ez-all). invalidate() lists the items of a tag with getKeys().
  */
@@ -93,7 +106,7 @@ export function keyHash(key: string): string {
  * {@link KeyValueStorage}): remember which cache keys hold answers with which cache tags, and remove exactly those keys
  * when a webhook names the tags.
  *
- * Each pair of a tag and a key is one item, `<prefix><tag>:<keyHash(key)>`, holding the key, so concurrent renders
+ * Each pair of a tag and a key is one item, `<prefix><tag>:<keyHash(key)>`, holding `exp-key:<key>`, so concurrent renders
  * never overwrite each other and no item grows with the number of pages. Only tags of letters, digits, `_ . -` (at most
  * 200 characters) are indexed; others are skipped. `invalidate` removes, for each tag, every key its items name and those
  * items, and returns the keys it removed (a key is named even when its entry was already gone).
@@ -122,15 +135,17 @@ export function createTagIndex(storage: KeyValueStorage, prefix = 'exp-tags:'): 
   return {
     async remember(key, tags) {
       for (const tag of tagsOf(tags)) {
-        await storage.setItem(`${prefix}${tag}:${keyHash(key)}`, key);
+        // `exp-key:<key>`, not the bare key: unstorage parses a stored string that reads as JSON ('123', 'true') back
+        // into a number or a boolean, but never a string that starts with a letter and a colon
+        await storage.setItem(`${prefix}${tag}:${keyHash(key)}`, `${KEY_MARK}${key}`);
       }
     },
     async invalidate(tags) {
       const removed = new Set<string>();
       for (const tag of tagsOf(tags)) {
         for (const item of await storage.getKeys(`${prefix}${tag}:`)) {
-          const key = await storage.getItem(item);
-          if (typeof key === 'string' && !removed.has(key)) {
+          const key = indexedKey(await storage.getItem(item));
+          if (key !== undefined && !removed.has(key)) {
             await storage.removeItem(key);
             removed.add(key);
           }

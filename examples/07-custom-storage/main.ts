@@ -29,7 +29,7 @@ await index.remember('html:/shoes', ['ez-all', 'c900']);
 const hash = keyHash('html:/shoes');
 show('items', [...storage.data.keys()], 'hash', hash);
 assert.match(hash, /^[0-9a-f]{16}$/);
-assert.equal(storage.data.get(`shop-tags:c900:${hash}`), 'html:/shoes');
+assert.equal(storage.data.get(`shop-tags:c900:${hash}`), 'exp-key:html:/shoes'); // the item holds exp-key:<cache key>
 assert.equal(keyHash('html:/shoes'), hash, 'stable across calls and processes');
 assert.notEqual(keyHash('html:/shirts'), hash);
 

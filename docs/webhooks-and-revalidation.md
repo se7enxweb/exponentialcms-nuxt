@@ -95,5 +95,5 @@ export const receiveAndLog = createWebhookReceiver({
 |---|---|---|
 | always 401 `bad_signature` | wrong secret, or the body was read before the receiver | check `NUXT_EXPONENTIAL_WEBHOOK_SECRET`; pass `toWebRequest(event)` untouched |
 | 401 `stale_timestamp` | the server's clock is off | NTP |
-| 204 but pages stay stale | the entries are in another storage or another instance, or their keys read as JSON | one shared mount; prefixed keys ([tag-index.md](tag-index.md#known-limits)) |
+| 204 but pages stay stale | the entries are in another storage or another instance | one shared mount ([tag-index.md](tag-index.md#known-limits)) |
 | deliveries pile up on the site | the route answers 5xx (storage down) | `./console exp:graphql:webhooks --log` |

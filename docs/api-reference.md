@@ -86,7 +86,7 @@ A tag index for a key-value cache (Nitro's `useStorage()`, any unstorage driver,
 {@link KeyValueStorage}): remember which cache keys hold answers with which cache tags, and remove exactly those keys
 when a webhook names the tags.
 
-Each pair of a tag and a key is one item, `<prefix><tag>:<keyHash(key)>`, holding the key, so concurrent renders
+Each pair of a tag and a key is one item, `<prefix><tag>:<keyHash(key)>`, holding `exp-key:<key>`, so concurrent renders
 never overwrite each other and no item grows with the number of pages. Only tags of letters, digits, `_ . -` (at most
 200 characters) are indexed; others are skipped. `invalidate` removes, for each tag, every key its items name and those
 items, and returns the keys it removed (a key is named even when its entry was already gone).

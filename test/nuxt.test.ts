@@ -60,3 +60,30 @@ test('tags with the prefix of the webhook receiver are indexed', async () => {
   assert.equal(keyHash('page:/a').length, 16);
   assert.notEqual(keyHash('page:/a'), keyHash('page:/b'));
 });
+
+test('the tag index invalidates cache keys that read as JSON with unstorage', async () => {
+  const { createStorage } = await import('unstorage');
+  const storage = createStorage();
+  const index = createTagIndex(storage);
+  const keys = ['123', 'true', 'null', 'page:/news'];
+  for (const key of keys) {
+    await storage.setItem(key, { cached: key });
+    await index.remember(key, ['ez-all', 'c312']);
+  }
+  assert.deepEqual((await index.invalidate(['c312'])).sort(), [...keys].sort());
+  for (const key of keys) assert.equal(await storage.hasItem(key), false, `${key} is invalidated`);
+  assert.deepEqual(await storage.getKeys('exp-tags:c312:'), [], 'the items of c312 are gone');
+});
+
+test('the tag index still reads index items written as a bare key', async () => {
+  const { createStorage } = await import('unstorage');
+  const storage = createStorage();
+  await storage.setItem('page:/old', 'A');
+  await storage.setItem('42', 'B');
+  // the format of earlier versions: the bare key as the item's value (unstorage reads '42' back as 42)
+  await storage.setItem(`exp-tags:c1:${keyHash('page:/old')}`, 'page:/old');
+  await storage.setItem(`exp-tags:c1:${keyHash('42')}`, '42');
+  const index = createTagIndex(storage);
+  assert.deepEqual((await index.invalidate(['c1'])).sort(), ['42', 'page:/old']);
+  assert.equal(await storage.hasItem('42'), false);
+});

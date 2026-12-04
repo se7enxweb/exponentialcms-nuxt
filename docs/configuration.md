@@ -52,7 +52,7 @@ declare function useExponentialQueryExample(key: string, doc: string, variables?
 
 | Parameter | Type | Description |
 |---|---|---|
-| `key` | `string` | The cache key the entry is stored under. Avoid keys that read as JSON (`123`, `true`) with unstorage: see [tag-index.md](tag-index.md#known-limits). |
+| `key` | `string` | The cache key the entry is stored under. Any string; a key that reads as JSON (`123`, `true`) works too. |
 | `tags` | `string[]` | The answer's `cacheTags` (several answers: concatenate). Tags not matching `^[A-Za-z0-9_.-]{1,200}$` are skipped; duplicates are written once. |
 
 Writes one item per tag, sequentially. Returns `Promise<void>`. Storage errors are thrown.
