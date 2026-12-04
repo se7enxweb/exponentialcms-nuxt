@@ -3,7 +3,7 @@
 [Nuxt](https://nuxt.com) integration for [Exponential](https://github.com/se7enxweb/exponential): a query composable on
 `useAsyncData`, a tag index for the Nitro cache, and the webhook route that drops cached answers when content changes.
 
-> Status: 0.1.0, not published yet. Peer: `@exponentialcms/client`.
+> Status: 1.0.0, not published yet. Peer: `@exponentialcms/client`.
 
 ```ts
 // composables/exponential.ts
