@@ -1,14 +1,19 @@
 /**
  * A query composable on Nuxt's useAsyncData, so a page renders on the server and hydrates without a second request:
  *
- *   // composables/exponential.ts
+ *   // plugins/exponential.ts: useRuntimeConfig() needs the Nuxt context, so the client is made in a plugin
  *   import { createClient } from '@exponentialcms/client';
  *   import { createUseExponentialQuery } from '@exponentialcms/nuxt';
- *   export const client = createClient({ url: useRuntimeConfig().public.exponentialUrl });
- *   export const useExponentialQuery = createUseExponentialQuery(client, useAsyncData);
+ *   export default defineNuxtPlugin(() => {
+ *     const client = createClient({ url: useRuntimeConfig().public.exponentialUrl });
+ *     return { provide: { exponentialQuery: createUseExponentialQuery(client, useAsyncData) } };
+ *   });
  *
  *   // a page
- *   const { data } = await useExponentialQuery('about', '{ node(urlAlias: "about") { name } }');
+ *   const { data } = await useNuxtApp().$exponentialQuery('about', '{ node(urlAlias: "about") { name } }');
+ *
+ * The key of useAsyncData is `exp:<key>` and, with variables, their JSON: the document is not part of it, so give
+ * each document its own key, and pass the variables in the same order each time (JSON.stringify keeps the order).
  */
 
 import type { ExponentialClient, TypedDocument } from '@exponentialcms/client';

@@ -10,5 +10,5 @@
  */
 export { createUseExponentialQuery } from './composable.js';
 export type { UseAsyncData } from './composable.js';
-export { createTagIndex } from './tags.js';
+export { createTagIndex, keyHash } from './tags.js';
 export type { KeyValueStorage, TagIndex } from './tags.js';

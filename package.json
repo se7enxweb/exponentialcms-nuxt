@@ -41,8 +41,7 @@
     "src",
     "README.md",
     "LICENSE",
-    "CHANGELOG.md",
-    "docs"
+    "CHANGELOG.md"
   ],
   "sideEffects": false,
   "engines": {

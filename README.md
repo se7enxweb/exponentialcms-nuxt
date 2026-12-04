@@ -22,7 +22,8 @@ const { data } = await useExponentialQuery('about', '{ node(urlAlias: "about") {
 ```
 
 The key of `useAsyncData` is your key and the variables, so the server's answer hydrates the page without a second
-request.
+request. The document is not part of the key: give each document its own key. To read the address from
+`useRuntimeConfig()`, make the client in a plugin (`defineNuxtPlugin`), since that needs the Nuxt context.
 
 ## Revalidation with the Nitro cache
 
@@ -40,7 +41,9 @@ export default defineEventHandler(async (event) => webhookResponse(await receive
 ```
 
 Wherever you cache an answer under a key, call `index.remember(key, result.cacheTags)`; a webhook then removes
-exactly the entries that show the changed content (`ez-all` after a whole cache clear on the site).
+exactly the entries that show the changed content (`ez-all` after a whole cache clear on the site). The index keeps
+one small item per tag and key (`exp-tags:<tag>:<hash>`), so renders running at the same time never lose each other's
+entries; tags with the receiver's `tagPrefix` in front work as well.
 
 ## License
 

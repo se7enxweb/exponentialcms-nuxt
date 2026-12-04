@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createTagIndex, createUseExponentialQuery } from '../src/index.js';
+import { createTagIndex, createUseExponentialQuery, keyHash } from '../src/index.js';
 
 test('the composable keys useAsyncData by the key and the variables', async () => {
   const seen: { key: string; value: unknown }[] = [];
@@ -15,16 +15,48 @@ test('the composable keys useAsyncData by the key and the variables', async () =
   ]);
 });
 
+/** A storage like unstorage's memory driver: getKeys(base) lists the keys that start with base. */
+function memory(initial: [string, unknown][] = []) {
+  const data = new Map<string, unknown>(initial);
+  const later = () => new Promise<void>((resolve) => setImmediate(resolve));
+  return {
+    data,
+    getItem: async (k: string) => (await later(), data.get(k) ?? null),
+    setItem: async (k: string, v: unknown) => (await later(), void data.set(k, v)),
+    removeItem: async (k: string) => (await later(), void data.delete(k)),
+    getKeys: async (base: string) => (await later(), [...data.keys()].filter((k) => k.startsWith(base))),
+  };
+}
+
 test('the tag index drops exactly the entries of the tags', async () => {
-  const data = new Map<string, unknown>([['page:/a', 'A'], ['page:/b', 'B'], ['page:/c', 'C']]);
-  const storage = { getItem: (k: string) => data.get(k) ?? null, setItem: (k: string, v: unknown) => void data.set(k, v), removeItem: (k: string) => void data.delete(k) };
+  const storage = memory([['page:/a', 'A'], ['page:/b', 'B'], ['page:/c', 'C']]);
   const index = createTagIndex(storage);
   await index.remember('page:/a', ['ez-all', 'c1', 'l2']);
-  await index.remember('page:/b', ['ez-all', 'c3', 'BAD TAG']);
+  await index.remember('page:/b', ['ez-all', 'c3', 'BAD TAG', 'x:y']);
   await index.remember('page:/c', ['ez-all', 'c1']);
   assert.deepEqual((await index.invalidate(['c1'])).sort(), ['page:/a', 'page:/c']);
-  assert.equal(data.has('page:/b'), true);
-  assert.equal(data.has('exp-tags:BAD TAG'), false, 'a value that is not a tag is not indexed');
+  assert.equal(storage.data.has('page:/b'), true);
+  assert.equal([...storage.data.keys()].some((k) => k.includes('BAD') || k.includes('x:y')), false, 'a value that is not a tag is not indexed');
+  assert.equal([...storage.data.keys()].some((k) => k.startsWith('exp-tags:c1:')), false, 'the items of c1 are gone');
   assert.ok((await index.invalidate(['ez-all'])).includes('page:/b'));
-  assert.deepEqual([...data.keys()].filter((k) => k.startsWith('page:')), [], 'every page entry is gone');
+  assert.deepEqual([...storage.data.keys()].filter((k) => k.startsWith('page:')), [], 'every page entry is gone');
+});
+
+test('renders that remember at the same time keep every key', async () => {
+  const storage = memory();
+  const index = createTagIndex(storage);
+  const keys = Array.from({ length: 50 }, (_, i) => `page:/${i}`);
+  for (const k of keys) storage.data.set(k, 'x');
+  await Promise.all(keys.map((k) => index.remember(k, ['ez-all', 'c1'])));
+  assert.deepEqual((await index.invalidate(['ez-all', 'c1'])).sort(), [...keys].sort());
+  assert.equal(storage.data.size, 0, 'no page and no item is left');
+});
+
+test('tags with the prefix of the webhook receiver are indexed', async () => {
+  const storage = memory([['page:/a', 'A']]);
+  const index = createTagIndex(storage);
+  await index.remember('page:/a', ['site_ez-all', 'site_c1']);
+  assert.deepEqual(await index.invalidate(['site_c1']), ['page:/a']);
+  assert.equal(keyHash('page:/a').length, 16);
+  assert.notEqual(keyHash('page:/a'), keyHash('page:/b'));
 });
