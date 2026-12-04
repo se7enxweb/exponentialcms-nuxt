@@ -1,5 +1,7 @@
 # @exponentialcms/nuxt
 
+[![CI](https://github.com/se7enxweb/exponentialcms-nuxt/actions/workflows/ci.yml/badge.svg)](https://github.com/se7enxweb/exponentialcms-nuxt/actions/workflows/ci.yml) [![Live integration](https://github.com/se7enxweb/exponentialcms-nuxt/actions/workflows/live.yml/badge.svg)](https://github.com/se7enxweb/exponentialcms-nuxt/actions/workflows/live.yml)
+
 [Nuxt](https://nuxt.com) integration for [Exponential](https://github.com/se7enxweb/exponential): a query composable on
 `useAsyncData`, a tag index for the Nitro cache, and the webhook route that drops cached answers when content changes.
 
