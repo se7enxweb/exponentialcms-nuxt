@@ -37,7 +37,7 @@ import { createTagIndex } from '@exponentialcms/nuxt';
 const index = createTagIndex(useStorage('cache'));
 const receive = createWebhookReceiver({
   secret: useRuntimeConfig().exponentialWebhookSecret,
-  invalidate: (tags) => index.invalidate(tags),
+  invalidate: async (tags) => void (await index.invalidate(tags)),
 });
 export default defineEventHandler(async (event) => webhookResponse(await receive(toWebRequest(event))));
 ```
@@ -46,6 +46,47 @@ Wherever you cache an answer under a key, call `index.remember(key, result.cache
 exactly the entries that show the changed content (`ez-all` after a whole cache clear on the site). The index keeps
 one small item per tag and key (`exp-tags:<tag>:<hash>`), so renders running at the same time never lose each other's
 entries; tags with the receiver's `tagPrefix` in front work as well.
+
+## Features
+
+- **`createUseExponentialQuery(client, useAsyncData)`**: Exponential queries on Nuxt's `useAsyncData`, rendered on the
+  server and hydrated without a second request; variables are part of the payload key.
+- **`createTagIndex(storage)`**: tag-based purging for Nitro's `useStorage()` or any unstorage driver, one small item
+  per tag and key, safe under concurrent renders.
+- **`keyHash()`**, and the `KeyValueStorage`, `TagIndex` and `UseAsyncData` types for adapters and tests.
+- No Nuxt module to register, no import of Nuxt: works with Nuxt 3 and 4 and in tests without Nuxt.
+
+## Compatibility
+
+| | Supported | Tested in CI |
+|---|---|---|
+| Node.js | 20, 22, 24 | yes |
+| Nuxt | 3.x, 4.x | no (the package uses only `useAsyncData`'s call signature) |
+| h3 / unstorage (Nitro 2) | 1.x | yes, the examples run them |
+| `@exponentialcms/client` | `^1.0.0` (peer) | yes |
+| Module formats | ESM and CommonJS, typed | yes |
+
+## Documentation
+
+Start at **[docs/README.md](docs/README.md)**, with reading paths for beginners, framework developers, operations and
+maintainers.
+
+| | |
+|---|---|
+| [Getting started](docs/getting-started.md), [Installation](docs/installation.md), [Configuration](docs/configuration.md) | set-up |
+| [The composable](docs/composable.md), [The tag index](docs/tag-index.md), [Webhooks](docs/webhooks-and-revalidation.md), [Previews](docs/previews.md) | deep dives |
+| [Caching](docs/caching.md), [SSR, prerendering, edge](docs/rendering-ssr-ssg-edge.md), [Authentication](docs/authentication.md), [Errors](docs/errors-and-retries.md), [Languages](docs/i18n.md) | guides |
+| [Testing](docs/testing.md), [Security](docs/security.md), [Performance](docs/performance.md) | operations |
+| [API reference](docs/api-reference.md), [Exponential background](docs/exponential-background.md), [Glossary](docs/glossary.md) | reference |
+| [Troubleshooting](docs/troubleshooting.md), [FAQ](docs/faq.md), [Upgrading](docs/upgrading.md), [Maintainers](docs/maintainers.md) | help and policy |
+| [Examples](examples/README.md) | 7 runnable programs |
+
+## Development
+
+```bash
+npm ci
+npm run lint && npm run typecheck && npm test && npm run build && npm run docs:check && npm run examples
+```
 
 ## License
 

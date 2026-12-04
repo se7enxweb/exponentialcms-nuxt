@@ -11,7 +11,24 @@
  * (every answer carries ez-all). invalidate() lists the items of a tag with getKeys().
  */
 
-/** What the index needs of a storage (unstorage's getItem, setItem, removeItem, getKeys). */
+/**
+ * What the tag index needs of a storage: unstorage's `getItem`, `setItem`, `removeItem` and `getKeys`, each sync or
+ * async. Nitro's `useStorage()` and every unstorage driver fit; an adapter for Redis or a KV binding needs only these
+ * four methods. `getKeys(base)` must return every key that starts with `base`.
+ *
+ * @example
+ * ```ts
+ * import type { KeyValueStorage } from '@exponentialcms/nuxt';
+ *
+ * const data = new Map<string, unknown>();
+ * const mapStorage: KeyValueStorage = {
+ *   getItem: (key) => data.get(key) ?? null,
+ *   setItem: (key, value) => void data.set(key, value),
+ *   removeItem: (key) => void data.delete(key),
+ *   getKeys: (base) => [...data.keys()].filter((k) => k.startsWith(base)),
+ * };
+ * ```
+ */
 export interface KeyValueStorage {
   getItem(key: string): Promise<unknown> | unknown;
   setItem(key: string, value: unknown): Promise<void> | void;
@@ -19,6 +36,19 @@ export interface KeyValueStorage {
   getKeys(base: string): Promise<string[]> | string[];
 }
 
+/**
+ * A tag index, as {@link createTagIndex} makes it: `remember(key, tags)` after caching an answer under `key`,
+ * `invalidate(tags)` from the webhook route.
+ *
+ * @example
+ * ```ts
+ * import { createTagIndex, type TagIndex } from '@exponentialcms/nuxt';
+ *
+ * const index: TagIndex = createTagIndex(useStorage('cache'));
+ * await index.remember('page:/news', ['ez-all', 'c312', 'l868']);
+ * const removed: string[] = await index.invalidate(['c312']); // ['page:/news']
+ * ```
+ */
 export interface TagIndex {
   /** Notes that the cache entry key holds an answer with these tags. */
   remember(key: string, tags: string[]): Promise<void>;
@@ -32,7 +62,20 @@ export interface TagIndex {
  */
 const TAG = /^[A-Za-z0-9_.-]{1,200}$/;
 
-/** 64 bits of two FNV-1a variants over the UTF-16 code units of the key, as 16 hexadecimal digits (no dependency). */
+/**
+ * The 16 hexadecimal digits that name a cache key inside the index's item keys: 64 bits from two FNV-1a variants
+ * over the key's UTF-16 code units. Stable across processes and runtimes; not a cryptographic hash.
+ *
+ * @param key - A cache key.
+ *
+ * @example
+ * ```ts
+ * import { keyHash } from '@exponentialcms/nuxt';
+ *
+ * keyHash('page:/news'); // 16 hexadecimal digits, the same in every process
+ * const item = `exp-tags:c312:${keyHash('page:/news')}`; // the item remember() writes for the tag c312
+ * ```
+ */
 export function keyHash(key: string): string {
   let h1 = 0x811c9dc5;
   let h2 = 0x050c5d1f;
@@ -45,6 +88,35 @@ export function keyHash(key: string): string {
   return h1.toString(16).padStart(8, '0') + h2.toString(16).padStart(8, '0');
 }
 
+/**
+ * A tag index for a key-value cache (Nitro's `useStorage()`, any unstorage driver, or your own
+ * {@link KeyValueStorage}): remember which cache keys hold answers with which cache tags, and remove exactly those keys
+ * when a webhook names the tags.
+ *
+ * Each pair of a tag and a key is one item, `<prefix><tag>:<keyHash(key)>`, holding the key, so concurrent renders
+ * never overwrite each other and no item grows with the number of pages. Only tags of letters, digits, `_ . -` (at most
+ * 200 characters) are indexed; others are skipped. `invalidate` removes, for each tag, every key its items name and those
+ * items, and returns the keys it removed (a key is named even when its entry was already gone).
+ *
+ * @param storage - The storage of the cache entries and of the index.
+ * @param prefix - The start of every item key (default `exp-tags:`); one per site when sites share a storage.
+ *
+ * @example
+ * ```ts
+ * import { createTagIndex } from '@exponentialcms/nuxt';
+ *
+ * const storage = useStorage('cache');
+ * const index = createTagIndex(storage);
+ *
+ * // a server route, after rendering from an answer
+ * const result = await client.execute('{ node(urlAlias: "news") { name } }');
+ * await storage.setItem('page:/news', JSON.stringify(result.data));
+ * await index.remember('page:/news', result.cacheTags);
+ *
+ * // the webhook route
+ * await index.invalidate(['c312', 'l868']);
+ * ```
+ */
 export function createTagIndex(storage: KeyValueStorage, prefix = 'exp-tags:'): TagIndex {
   const tagsOf = (tags: string[]) => new Set(tags.filter((t) => TAG.test(t)));
   return {
