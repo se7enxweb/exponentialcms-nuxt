@@ -29,4 +29,4 @@ remember Nitro's keys ([caching.md](caching.md#route-rules-and-cached-handlers))
 
 **Can I use it with `@nuxtjs/i18n`?** Yes: one client per locale's siteaccess ([i18n.md](i18n.md)).
 
-**Is it free?** Yes: GNU GPL v2.0 or later, GNU LGPL v2.1 or later, or MIT, at your choice (see [LICENSE](../LICENSE)).
+**Is it free?** Yes: MIT, GNU LGPL v2.1 or later, or GNU GPL v2.0 or later, at your choice (see [LICENSING.md](../LICENSING.md)).
