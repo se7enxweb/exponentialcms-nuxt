@@ -5,6 +5,11 @@
 The first release on npm. The GitHub tag v1.0.0 marks an earlier state of this work and was never published
 to npm; everything since the start of the package is listed here.
 
+- Added: `@exponentialcms/nuxt/components` with `ExpRichText`, `ExpImage` and `richTextNodes`, the rich text and
+  image components of `@exponentialcms/vue` (an optional peer dependency, with `vue`), so a Nuxt app imports them
+  from this package; tests render them on the server with `vue/server-renderer`.
+- Updated: README to the common structure of the packages (install with peers, quick start with the components, API
+  reference, configuration, errors, runtime compatibility that names only what CI runs, security, related packages).
 - Updated: The license expression is `MIT OR LGPL-2.1-or-later OR GPL-2.0-or-later`, in that order everywhere.
   LICENSING.md explains the choice, the texts are in the root (LICENSE-*) and in LICENSES/ with REUSE.toml, so
   GitHub and npm both detect the licenses.
