@@ -1,4 +1,4 @@
-// Writes docs/api-reference.md from the TSDoc comments of every export of src/index.ts, with the TypeScript compiler
+// Writes docs/api-reference.md from the TSDoc comments of every export of src/index.ts and src/components.ts, with the TypeScript compiler
 // that is already a development dependency (no generator to install).
 //
 //   node scripts/api-docs.mjs           write docs/api-reference.md
@@ -13,11 +13,11 @@ import ts from 'typescript';
 
 const root = process.cwd();
 const check = process.argv.includes('--check');
-const entry = resolve(root, 'src/index.ts');
+const entryPoints = ['src/index.ts', 'src/components.ts'].map((f) => resolve(root, f));
 const out = resolve(root, 'docs/api-reference.md');
 const pkg = JSON.parse(readFileSync(resolve(root, 'package.json'), 'utf8'));
 
-const program = ts.createProgram([entry], {
+const program = ts.createProgram(entryPoints, {
   target: ts.ScriptTarget.ES2022,
   module: ts.ModuleKind.NodeNext,
   moduleResolution: ts.ModuleResolutionKind.NodeNext,
@@ -27,10 +27,13 @@ const program = ts.createProgram([entry], {
   types: ['node'],
 });
 const checker = program.getTypeChecker();
-const source = program.getSourceFile(entry);
-if (!source) throw new Error(`cannot read ${entry}`);
-const moduleSymbol = checker.getSymbolAtLocation(source);
-if (!moduleSymbol) throw new Error('src/index.ts exports nothing');
+const moduleSymbols = entryPoints.map((entry) => {
+  const source = program.getSourceFile(entry);
+  if (!source) throw new Error(`cannot read ${entry}`);
+  const moduleSymbol = checker.getSymbolAtLocation(source);
+  if (!moduleSymbol) throw new Error(`${relative(root, entry)} exports nothing`);
+  return moduleSymbol;
+});
 
 const problems = [];
 
@@ -125,7 +128,7 @@ function cell(value) {
 
 const groups = new Map();
 const entries = [];
-for (const exported of checker.getExportsOfModule(moduleSymbol)) {
+for (const exported of moduleSymbols.flatMap((m) => checker.getExportsOfModule(m))) {
   const symbol = exported.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(exported) : exported;
   const decl = symbol.declarations?.[0];
   if (!decl) continue;
