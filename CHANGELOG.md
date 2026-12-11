@@ -1,9 +1,13 @@
 # Changelog
 
-## Unreleased
+## 1.0.2 (2026-12-11)
 
 The first release on npm. The GitHub tag v1.0.0 marks an earlier state of this work and was never published
 to npm; everything since the start of the package is listed here.
+
+Published without an npm provenance attestation: the publish token stages versions only and GitHub-hosted CI was
+stalled, so with the owner's approval it was packed from the tag v1.0.2 and staged from the build host
+(`npm stage publish --provenance=false`).
 
 - Added: `@exponentialcms/nuxt/components` with `ExpRichText`, `ExpImage` and `richTextNodes`, the rich text and
   image components of `@exponentialcms/vue` (an optional peer dependency, with `vue`), so a Nuxt app imports them
