@@ -1,6 +1,6 @@
 {
   "name": "@exponentialcms/nuxt",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "Nuxt integration for the Exponential CMS: a query composable on useAsyncData, a tag index for the Nitro cache, the webhook handler that drops cached answers on content changes, and the rich text and image components for pages.",
   "keywords": [
     "exponential",
