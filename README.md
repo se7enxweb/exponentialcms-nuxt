@@ -9,10 +9,6 @@ the webhook route that drops cached answers when content changes, and the rich t
 
 ## Install
 
-> Not on npm yet: the first release is being prepared. Until then install it from GitHub:
-> `npm i github:se7enxweb/exponentialcms-nuxt` (and the same for `exponentialcms-client` and, for the components,
-> `exponentialcms-vue` and `exponentialcms-richtext`).
-
 ```sh
 npm i @exponentialcms/nuxt @exponentialcms/client
 # for the rich text and image components
